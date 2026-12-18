@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rehabilitation Tracker — Patient Progress Tracker</title>
+<meta name="description" content="A prototype patient progress tracker for rehabilitation centres: tubes, therapy sessions, nursing care, mobility, bed sores, recovery dashboard and timeline.">
+<style>
+  :root{
+    --navy:#123a5c; --teal:#0e7c7b; --teal-dark:#0a5f5e; --bg:#f2f6f8;
+    --card:#ffffff; --ink:#1c2b36; --muted:#5b6f7d; --line:#dce6ec;
+    --amber:#b7791f; --amber-bg:#fdf3e0; --red:#b3261e; --red-bg:#fdecea;
+    --green:#1e7d46; --green-bg:#e6f4ec; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(135deg,var(--navy),var(--teal));color:#fff;padding:22px 20px}
+  header h1{margin:0;font-size:1.55rem}
+  header p{margin:6px 0 0;opacity:.92;max-width:760px;line-height:1.45}
+  .wrap{max-width:1080px;margin:0 auto;padding:18px 16px 48px}
+  .notice{background:var(--amber-bg);border:1px solid #ecd9ae;color:#6b4e12;border-radius:var(--radius);padding:12px 16px;margin:16px 0;line-height:1.5;font-size:.93rem}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+  button{cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-size:.95rem;font-weight:600;background:var(--teal);color:#fff}
+  button:hover{background:var(--teal-dark)}
+  button.secondary{background:#e7eff3;color:var(--navy)}
+  button.secondary:hover{background:#d8e6ee}
+  button.danger{background:#fff;color:var(--red);border:1px solid #f0c4c1}
+  button.small{padding:6px 11px;font-size:.85rem}
+  h2{color:var(--navy);margin:26px 0 12px;font-size:1.2rem}
+  h3{color:var(--navy);margin:20px 0 10px;font-size:1.02rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .stat .num{font-size:1.7rem;font-weight:700;color:var(--navy)}
+  .stat .lbl{color:var(--muted);font-size:.86rem;margin-top:2px;line-height:1.35}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .card h3{margin:0 0 4px}
+  .muted{color:var(--muted);font-size:.9rem}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .chip{background:#eef5f5;color:var(--teal-dark);border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:600}
+  .chip.warn{background:var(--amber-bg);color:var(--amber)}
+  .chip.bad{background:var(--red-bg);color:var(--red)}
+  .chip.good{background:var(--green-bg);color:var(--green)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:14px 0}
+  .hidden{display:none}
+  form .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  label{display:block;font-size:.86rem;font-weight:600;color:var(--navy);margin-bottom:5px}
+  input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:.95rem;background:#fff;color:var(--ink)}
+  .field{margin-bottom:12px}
+  .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0 14px}
+  .checks label{font-weight:500;color:var(--ink);display:flex;gap:8px;align-items:center;margin:0}
+  .checks input{width:auto}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--navy)}
+  td input,td select{padding:6px 7px;font-size:.88rem}
+  .recovery{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+  .rec{background:#f7fbfb;border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:10px;padding:13px 15px;line-height:1.55}
+  .rec b{color:var(--navy)}
+  .timeline{list-style:none;margin:0;padding:0}
+  .timeline li{position:relative;padding:0 0 16px 26px;border-left:2px solid var(--line);margin-left:7px}
+  .timeline li::before{content:"";position:absolute;left:-8px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--teal);border:2px solid #fff}
+  .timeline li.milestone::before{background:var(--green)}
+  .timeline li.alert::before{background:var(--amber)}
+  .timeline .when{color:var(--muted);font-size:.85rem}
+  .empty{text-align:center;color:var(--muted);padding:34px 16px;background:var(--card);border:1px dashed var(--line);border-radius:var(--radius);line-height:1.6}
+  footer{color:var(--muted);font-size:.86rem;line-height:1.6;margin-top:34px}
+  @media(max-width:640px){header h1{font-size:1.3rem} .stat .num{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rehabilitation Tracker</h1>
+  <p>Patient progress tracking for a rehabilitation centre — tubes, therapy sessions, nursing care, mobility and bed sores, brought together in a plain-language recovery dashboard and timeline.</p>
+</header>
+
+<div class="wrap">
+  <div class="notice"><strong>Prototype / concept.</strong> This demo stores data only in your browser (localStorage). Do not enter real patient data. It is not a clinical record system — real use would need secure hosting, login and access control, audit trails, backups and privacy safeguards.</div>
+
+  <div class="toolbar">
+    <button id="btnAddPatient" type="button">+ Add patient</button>
+    <button id="btnDemo" class="secondary" type="button">Load demo patient</button>
+    <button id="btnClearDemo" class="secondary" type="button">Remove demo patient</button>
+  </div>
+
+  <section id="centreSection">
+    <h2>Centre recovery dashboard</h2>
+    <div class="grid" id="centreStats"></div>
+    <div id="recentMilestones"></div>
+  </section>
+
+  <section>
+    <h2>Patients</h2>
+    <div id="patientList"></div>
+  </section>
+
+  <section id="patientFormPanel" class="panel hidden">
+    <h3 id="patientFormTitle">Add patient</h3>
+    <form id="patientForm">
+      <input type="hidden" id="pfId">
+      <div class="row">
+        <div class="field"><label for="pfName">Patient name *</label><input id="pfName" required placeholder="e.g. Demo Patient"></div>
+        <div class="field"><label for="pfReg">Registration number / Patient ID *</label><input id="pfReg" required placeholder="e.g. REG-001"></div>
+        <div class="field"><label for="pfAdmission">Date of admission *</label><input id="pfAdmission" type="date" required></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="pfMobility">Mobility status</label>
+          <select id="pfMobility">
+            <option value="bed">Bed bound</option>
+            <option value="wheelchair">Wheelchair bound</option>
+            <option value="gait">Gait training started</option>
+            <option value="walking">Walking</option>
+          </select></div>
+        <div class="field"><label for="pfWheelchairDate">Wheelchair since</label><input id="pfWheelchairDate" type="date"></div>
+        <div class="field"><label for="pfGaitDate">Gait training started on</label><input id="pfGaitDate" type="date"></div>
+        <div class="field"><label for="pfWalkingDate">Started walking on</label><input id="pfWalkingDate" type="date"></div>
+      </div>
+      <div class="toolbar">
+        <button type="submit">Save patient</button>
+        <button type="button" class="secondary" id="btnCancelPatient">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="detailSection" class="hidden"></section>
+
+  <footer>
+    Rehabilitation Tracker — a concept prototype built from rehabilitation clinical experience.
+    Recovery is shown as milestones a team and family can understand: a tube removed, a wound healing,
+    gait training started, walking again. MIT licensed. No real patient data is included.
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* Rehabilitation Tracker — single-file prototype.
+   Data is kept in localStorage only. No real patient data. */
+
+var STORAGE_KEY = "rehabilitationTracker.v1";
+var TUBE_TYPES = [
+  { key: "rt",            label: "RT tube (Ryles / nasogastric)" },
+  { key: "tracheostomy",  label: "Tracheostomy tube" },
+  { key: "catheter",      label: "Urinary catheter" },
+  { key: "peg",           label: "PEG tube" }
+];
+var DISCIPLINES = [
+  { key: "physio", label: "Physiotherapy" },
+  { key: "ot",     label: "Occupational therapy" },
+  { key: "speech", label: "Speech therapy" }
+];
+var NURSING_ITEMS = [
+  { key: "positioning",  label: "Positioning / turning" },
+  { key: "skin",         label: "Skin / pressure-area check" },
+  { key: "suctioning",   label: "Suctioning" },
+  { key: "vitals",       label: "Vital signs" },
+  { key: "hygiene",      label: "Hygiene care" },
+  { key: "bowelBladder", label: "Bowel / bladder care" },
+  { key: "feeding",      label: "Feeding" }
+];
+var MOBILITY_LABELS = {
+  bed: "Bed bound", wheelchair: "Wheelchair bound",
+  gait: "Gait training started", walking: "Walking"
+};
+
+var patients = loadPatients();
+var selectedId = null;
+
+function loadPatients() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    var parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) { return []; }
+}
+function savePatients() { localStorage.setItem(STORAGE_KEY, JSON.stringify(patients)); }
+function uid() { return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function todayISO() {
+  var d = new Date();
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function offsetISO(days) {
+  var d = new Date(); d.setDate(d.getDate() + days);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function parseISO(s) { return s ? new Date(s + "T00:00:00") : null; }
+function fmtDate(s) {
+  var d = parseISO(s); if (!d) return "—";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+function daysBetween(a, b) {
+  var da = parseISO(a), db = parseISO(b);
+  if (!da || !db) return null;
+  return Math.round((db - da) / 86400000);
+}
+function daysAgo(s) { return daysBetween(s, todayISO()); }
+function agoText(s) {
+  var n = daysAgo(s);
+  if (n === null) return "";
+  if (n === 0) return "today";
+  if (n === 1) return "1 day ago";
+  if (n > 1) return n + " days ago";
+  return "in " + Math.abs(n) + " days";
+}
+function byId(id) {
+  for (var i = 0; i < patients.length; i++) if (patients[i].id === id) return patients[i];
+  return null;
+}
+function blankTubes() {
+  return TUBE_TYPES.map(function (t) {
+    return { key: t.key, status: "not-present", insertedDate: "", plannedReviewDate: "", removedDate: "" };
+  });
+}
+function tubeLabel(key) {
+  for (var i = 0; i < TUBE_TYPES.length; i++) if (TUBE_TYPES[i].key === key) return TUBE_TYPES[i].label;
+  return key;
+}
+function tubeAlert(tube) {
+  if (tube.status !== "present" || !tube.plannedReviewDate) return null;
+  var n = daysBetween(todayISO(), tube.plannedReviewDate);
+  if (n < 0) return { level: "bad", text: tubeLabel(tube.key) + " review/removal overdue by " + Math.abs(n) + " day(s)" };
+  if (n <= 3) return { level: "warn", text: tubeLabel(tube.key) + " review/removal due " + (n === 0 ? "today" : "in " + n + " day(s)") };
+  return null;
+}
+function sessionTotals(p) {
+  var totals = {};
+  DISCIPLINES.forEach(function (d) { totals[d.key] = { planned: 0, done: 0, last7: 0 }; });
+  (p.sessions || []).forEach(function (s) {
+    if (!totals[s.discipline]) return;
+    totals[s.discipline].planned += Number(s.planned) || 0;
+    totals[s.discipline].done += Number(s.done) || 0;
+    var age = daysAgo(s.date);
+    if (age !== null && age >= 0 && age < 7) totals[s.discipline].last7 += Number(s.done) || 0;
+  });
+  return totals;
+}
+function nursingSummary(p) {
+  var entries = p.nursing || [];
+  if (!entries.length) return { entries: 0, avgPct: null, lastDate: "" };
+  var sum = 0;
+  entries.forEach(function (e) {
+    var done = NURSING_ITEMS.filter(function (i) { return e.items && e.items[i.key]; }).length;
+    sum += Math.round(done / NURSING_ITEMS.length * 100);
+  });
+  var sorted = entries.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  return { entries: entries.length, avgPct: Math.round(sum / entries.length), lastDate: sorted[0].date };
+}
+/* ---------- Recovery timeline ---------- */
+function timelineEvents(p) {
+  var events = [];
+  function add(date, text, kind) {
+    if (!date) return;
+    events.push({ date: date, text: text, kind: kind || "",
+      dayN: daysBetween(p.admissionDate, date) });
+  }
+  add(p.admissionDate, "Admitted to rehabilitation centre", "");
+  if (p.wheelchairDate) add(p.wheelchairDate, "Mobilised to wheelchair", "milestone");
+  if (p.gaitDate) add(p.gaitDate, "Gait training started in physiotherapy", "milestone");
+  if (p.walkingDate) add(p.walkingDate, "Started walking", "milestone");
+  (p.tubes || []).forEach(function (t) {
+    if (t.status === "not-present") return;
+    if (t.insertedDate) add(t.insertedDate, tubeLabel(t.key) + " present / inserted", "");
+    if (t.status === "removed" && t.removedDate) {
+      var days = t.insertedDate ? daysBetween(t.insertedDate, t.removedDate) : null;
+      add(t.removedDate, tubeLabel(t.key) + " removed" +
+        (days !== null ? " (after " + days + " days)" : ""), "milestone");
+    }
+    var alert = tubeAlert(t);
+    if (alert) add(todayISO(), alert.text, "alert");
+  });
+  (p.wounds || []).forEach(function (w) {
+    var where = w.location ? " (" + w.location + (w.stage ? ", " + w.stage : "") + ")" : "";
+    add(w.dateNoted, "Bed sore noted" + where, "alert");
+    if (w.status === "healing") add(w.statusDate || w.dateNoted, "Bed sore healing / improving" + where, "milestone");
+    if (w.status === "healed") add(w.healedDate || w.statusDate, "Bed sore healed" + where, "milestone");
+    if (w.status === "worsening") add(w.statusDate || w.dateNoted, "Bed sore worsening" + where, "alert");
+  });
+  var totals = sessionTotals(p);
+  DISCIPLINES.forEach(function (d) {
+    if (totals[d.key].done > 0) {
+      var dates = (p.sessions || []).filter(function (s) { return s.discipline === d.key && s.done > 0; })
+        .map(function (s) { return s.date; }).sort();
+      add(dates[dates.length - 1], d.label + ": " + totals[d.key].done + " session(s) completed so far", "");
+    }
+  });
+  events.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  return events;
+}
+
+/* ---------- Plain-language recovery lines ---------- */
+function recoveryLines(p) {
+  var lines = [];
+  var mob = "<b>Mobility:</b> " + esc(MOBILITY_LABELS[p.mobility] || p.mobility) + "<br>";
+  mob += p.gaitDate
+    ? "Gait training started: " + fmtDate(p.gaitDate) + " (" + agoText(p.gaitDate) + ")<br>"
+    : "Gait training: not started yet<br>";
+  mob += p.walkingDate
+    ? "Walking since: " + fmtDate(p.walkingDate) + " (" + agoText(p.walkingDate) + ")"
+    : "Walking: not walking yet";
+  lines.push(mob);
+
+  var tubes = (p.tubes || []).filter(function (t) { return t.status !== "not-present"; });
+  var removed = tubes.filter(function (t) { return t.status === "removed"; });
+  var tubeHtml = "<b>Tubes:</b> " + (tubes.length
+    ? removed.length + " of " + tubes.length + " removed" : "no tubes recorded");
+  tubes.forEach(function (t) {
+    tubeHtml += "<br>" + esc(tubeLabel(t.key)) + ": ";
+    if (t.status === "removed") {
+      var days = t.insertedDate && t.removedDate ? daysBetween(t.insertedDate, t.removedDate) : null;
+      tubeHtml += "Removed " + fmtDate(t.removedDate) + (days !== null ? ", after " + days + " days" : "");
+    } else {
+      tubeHtml += "Present" + (t.insertedDate
+        ? " since " + fmtDate(t.insertedDate) + " (" + daysAgo(t.insertedDate) + " days)" : "");
+      if (t.plannedReviewDate) tubeHtml += " · review/removal planned " + fmtDate(t.plannedReviewDate);
+    }
+  });
+  lines.push(tubeHtml);
+
+  var wounds = p.wounds || [];
+  var woundHtml = "<b>Wound / bed sores:</b> " + (wounds.length ? "" : "none recorded");
+  wounds.forEach(function (w, i) {
+    if (i > 0) woundHtml += "<br>";
+    var where = w.location ? " (" + esc(w.location) + (w.stage ? ", " + esc(w.stage) : "") + ")" : "";
+    if (w.status === "healed") {
+      woundHtml += "Bed sore" + where + ": Healed" +
+        (w.healedDate ? " on " + fmtDate(w.healedDate) : "") +
+        (w.dateNoted ? " · present since " + fmtDate(w.dateNoted) : "");
+    } else {
+      var label = { present: "Present", healing: "Healing / improving (wound is getting better)",
+                    worsening: "Worsening" }[w.status] || w.status;
+      woundHtml += "Bed sore" + where + ": Present since " + fmtDate(w.dateNoted) +
+        (w.dateNoted ? " (" + daysAgo(w.dateNoted) + " days)" : "") + " — " + label;
+    }
+  });
+  lines.push(woundHtml);
+
+  var totals = sessionTotals(p);
+  var therapyHtml = "<b>Therapy sessions done:</b>";
+  DISCIPLINES.forEach(function (d) {
+    var t = totals[d.key];
+    therapyHtml += "<br>" + d.label + ": " + t.done + " done" +
+      (t.planned ? " of " + t.planned + " planned" : "") +
+      " · " + t.last7 + " in last 7 days";
+  });
+  lines.push(therapyHtml);
+
+  var n = nursingSummary(p);
+  lines.push("<b>Nursing care:</b> " + (n.entries
+    ? n.entries + " daily checklist(s), average " + n.avgPct + "% complete · last recorded " + fmtDate(n.lastDate)
+    : "no daily checklist recorded yet"));
+  return lines;
+}
+
+/* ---------- Centre dashboard + patient list ---------- */
+function renderCentre() {
+  var stats = [
+    { num: patients.length, lbl: "Patients tracked" },
+    { num: patients.filter(function (p) { return p.mobility === "bed"; }).length, lbl: "Bed bound" },
+    { num: patients.filter(function (p) { return p.mobility === "wheelchair"; }).length, lbl: "Wheelchair bound" },
+    { num: patients.filter(function (p) { return p.mobility === "gait"; }).length, lbl: "In gait training" },
+    { num: patients.filter(function (p) { return p.mobility === "walking"; }).length, lbl: "Walking" }
+  ];
+  var tubesPresent = 0, tubesRemoved = 0, soresPresent = 0, soresHealing = 0, soresHealed = 0;
+  patients.forEach(function (p) {
+    (p.tubes || []).forEach(function (t) {
+      if (t.status === "present") tubesPresent++;
+      if (t.status === "removed") tubesRemoved++;
+    });
+    (p.wounds || []).forEach(function (w) {
+      if (w.status === "present" || w.status === "worsening") soresPresent++;
+      if (w.status === "healing") soresHealing++;
+      if (w.status === "healed") soresHealed++;
+    });
+  });
+  stats.push({ num: tubesPresent, lbl: "Tubes still present" });
+  stats.push({ num: tubesRemoved, lbl: "Tubes removed (milestones)" });
+  stats.push({ num: soresPresent, lbl: "Bed sores present" });
+  stats.push({ num: soresHealing, lbl: "Bed sores healing" });
+  stats.push({ num: soresHealed, lbl: "Bed sores healed" });
+
+  document.getElementById("centreStats").innerHTML = stats.map(function (s) {
+    return '<div class="stat"><div class="num">' + s.num + '</div><div class="lbl">' + esc(s.lbl) + "</div></div>";
+  }).join("");
+
+  var milestones = [];
+  patients.forEach(function (p) {
+    timelineEvents(p).forEach(function (e) {
+      if (e.kind === "milestone") milestones.push({ patient: p, event: e });
+    });
+  });
+  milestones.sort(function (a, b) { return a.event.date < b.event.date ? 1 : -1; });
+  var box = document.getElementById("recentMilestones");
+  if (!milestones.length) { box.innerHTML = ""; return; }
+  box.innerHTML = "<h3>Recent recovery milestones</h3><ul class='timeline'>" +
+    milestones.slice(0, 8).map(function (m) {
+      return "<li class='milestone'><strong>" + esc(m.patient.name) + "</strong> — " + esc(m.event.text) +
+        "<div class='when'>" + fmtDate(m.event.date) + " · " + agoText(m.event.date) + "</div></li>";
+    }).join("") + "</ul>";
+}
+
+function patientChips(p) {
+  var chips = ['<span class="chip">' + esc(MOBILITY_LABELS[p.mobility] || p.mobility) + "</span>"];
+  (p.tubes || []).forEach(function (t) {
+    if (t.status === "present") chips.push('<span class="chip warn">' + esc(tubeLabel(t.key)) + ": present</span>");
+    if (t.status === "removed") chips.push('<span class="chip good">' + esc(tubeLabel(t.key)) + ": removed</span>");
+    var alert = tubeAlert(t);
+    if (alert) chips.push('<span class="chip ' + alert.level + '">' + esc(alert.text) + "</span>");
+  });
+  (p.wounds || []).forEach(function (w) {
+    if (w.status === "healing") chips.push('<span class="chip good">Bed sore healing</span>');
+    else if (w.status === "healed") chips.push('<span class="chip good">Bed sore healed</span>');
+    else chips.push('<span class="chip bad">Bed sore present</span>');
+  });
+  return chips.join("");
+}
+
+function renderList() {
+  var box = document.getElementById("patientList");
+  if (!patients.length) {
+    box.innerHTML = '<div class="empty">No patients yet.<br>Add a patient, or load the clearly-labelled demo patient to see how recovery tracking looks.</div>';
+    return;
+  }
+  box.innerHTML = '<div class="cards">' + patients.map(function (p) {
+    var days = daysAgo(p.admissionDate);
+    return '<article class="card"><h3>' + esc(p.name) + '</h3>' +
+      '<div class="muted">Reg. no. / Patient ID: ' + esc(p.regNo) + "<br>Admitted " +
+      fmtDate(p.admissionDate) + (days !== null ? " · Day " + days + " since admission" : "") + "</div>" +
+      '<div class="chips">' + patientChips(p) + "</div>" +
+      '<div class="toolbar"><button class="small" data-action="open" data-id="' + p.id + '">View recovery</button>' +
+      '<button class="small secondary" data-action="edit" data-id="' + p.id + '">Edit</button>' +
+      '<button class="small danger" data-action="delete" data-id="' + p.id + '">Delete</button></div></article>';
+  }).join("") + "</div>";
+}
+/* ---------- Patient detail: recovery dashboard, timeline, editors ---------- */
+var timelineNewestFirst = true;
+
+function renderDetail() {
+  var section = document.getElementById("detailSection");
+  var p = selectedId ? byId(selectedId) : null;
+  if (!p) { section.className = "hidden"; section.innerHTML = ""; return; }
+  section.className = "panel";
+  var days = daysAgo(p.admissionDate);
+  var events = timelineEvents(p);
+  if (timelineNewestFirst) events = events.slice().reverse();
+
+  var html = "<h2 style='margin-top:0'>" + esc(p.name) + "</h2>" +
+    '<p class="muted">Reg. no. / Patient ID: ' + esc(p.regNo) + " · Admitted " + fmtDate(p.admissionDate) +
+    (days !== null ? " · Day " + days + " since admission" : "") + "</p>" +
+    '<div class="chips">' + patientChips(p) + "</div>" +
+    "<h3>Recovery dashboard</h3><div class='recovery'>" +
+    recoveryLines(p).map(function (l) { return "<div class='rec'>" + l + "</div>"; }).join("") + "</div>" +
+
+    "<h3>Recovery timeline</h3>" +
+    '<div class="toolbar"><button class="small secondary" id="btnTimelineOrder" type="button">' +
+    (timelineNewestFirst ? "Show oldest first" : "Show newest first") + "</button></div>" +
+    (events.length
+      ? "<ul class='timeline'>" + events.map(function (e) {
+          return "<li class='" + e.kind + "'>" + esc(e.text) +
+            "<div class='when'>" + fmtDate(e.date) +
+            (e.dayN !== null ? " · Day " + e.dayN + " since admission" : "") + "</div></li>";
+        }).join("") + "</ul>"
+      : '<p class="muted">No milestones recorded yet.</p>') +
+
+    "<h3>Tubes — present, review and removal dates</h3>" +
+    "<table><thead><tr><th>Tube</th><th>Status</th><th>Inserted / present since</th>" +
+    "<th>Planned review / removal</th><th>Removed on</th><th></th></tr></thead><tbody>" +
+    (p.tubes || []).map(function (t, i) {
+      return "<tr><td>" + esc(tubeLabel(t.key)) + "</td>" +
+        '<td><select id="tubeStatus' + i + '">' +
+        ["not-present", "present", "removed"].map(function (s) {
+          var lbl = { "not-present": "Not present", present: "Present", removed: "Removed" }[s];
+          return '<option value="' + s + '"' + (t.status === s ? " selected" : "") + ">" + lbl + "</option>";
+        }).join("") + "</select></td>" +
+        '<td><input type="date" id="tubeInserted' + i + '" value="' + esc(t.insertedDate) + '"></td>' +
+        '<td><input type="date" id="tubePlanned' + i + '" value="' + esc(t.plannedReviewDate) + '"></td>' +
+        '<td><input type="date" id="tubeRemoved' + i + '" value="' + esc(t.removedDate) + '"></td>' +
+        '<td><button class="small" type="button" data-action="save-tube" data-index="' + i + '">Save</button></td></tr>';
+    }).join("") + "</tbody></table>" +
+
+    "<h3>Wound / bed sores</h3>" +
+    ((p.wounds || []).length
+      ? "<table><thead><tr><th>Location</th><th>Stage</th><th>Present since</th><th>Status</th><th>Healed on</th><th></th></tr></thead><tbody>" +
+        p.wounds.map(function (w, i) {
+          return "<tr><td>" + esc(w.location || "—") + "</td><td>" + esc(w.stage || "—") + "</td>" +
+            "<td>" + fmtDate(w.dateNoted) + "</td>" +
+            '<td><select id="woundStatus' + i + '">' +
+            ["present", "healing", "healed", "worsening"].map(function (s) {
+              var lbl = { present: "Present", healing: "Healing / improving", healed: "Healed", worsening: "Worsening" }[s];
+              return '<option value="' + s + '"' + (w.status === s ? " selected" : "") + ">" + lbl + "</option>";
+            }).join("") + "</select></td>" +
+            '<td><input type="date" id="woundHealed' + i + '" value="' + esc(w.healedDate || "") + '"></td>' +
+            '<td><button class="small" type="button" data-action="save-wound" data-index="' + i + '">Save</button> ' +
+            '<button class="small danger" type="button" data-action="delete-wound" data-index="' + i + '">Delete</button></td></tr>';
+        }).join("") + "</tbody></table>"
+      : '<p class="muted">No bed sores recorded.</p>') +
+    '<form id="woundForm"><div class="row">' +
+    '<div class="field"><label>Location</label><input id="wfLocation" placeholder="e.g. Sacrum"></div>' +
+    '<div class="field"><label>Stage / grade</label><input id="wfStage" placeholder="e.g. Stage 2"></div>' +
+    '<div class="field"><label>Present since (date noted)</label><input id="wfDate" type="date" value="' + todayISO() + '"></div>' +
+    '<div class="field"><label>Status</label><select id="wfStatus">' +
+    '<option value="present">Present</option><option value="healing">Healing / improving</option>' +
+    '<option value="healed">Healed</option><option value="worsening">Worsening</option></select></div></div>' +
+    '<button class="small" type="submit">Add bed sore</button></form>' +
+
+    "<h3>Therapy sessions — planned vs done</h3>" +
+    '<form id="sessionForm"><div class="row">' +
+    '<div class="field"><label>Discipline</label><select id="sfDiscipline">' +
+    DISCIPLINES.map(function (d) { return '<option value="' + d.key + '">' + d.label + "</option>"; }).join("") +
+    "</select></div>" +
+    '<div class="field"><label>Date</label><input id="sfDate" type="date" value="' + todayISO() + '"></div>' +
+    '<div class="field"><label>Sessions planned</label><input id="sfPlanned" type="number" min="0" value="1"></div>' +
+    '<div class="field"><label>Sessions done</label><input id="sfDone" type="number" min="0" value="1"></div></div>' +
+    '<button class="small" type="submit">Log sessions</button></form>' +
+    sessionLogHtml(p) +
+
+    "<h3>Nursing care — daily checklist</h3>" +
+    '<form id="nursingForm"><div class="field"><label>Date</label>' +
+    '<input id="nfDate" type="date" value="' + todayISO() + '" style="max-width:220px"></div>' +
+    '<div class="checks">' + NURSING_ITEMS.map(function (i) {
+      return '<label><input type="checkbox" id="nf-' + i.key + '"> ' + i.label + "</label>";
+    }).join("") + "</div>" +
+    '<button class="small" type="submit">Save nursing checklist</button></form>' +
+    nursingLogHtml(p) +
+
+    '<div class="toolbar" style="margin-top:22px">' +
+    '<button class="secondary" type="button" data-action="edit" data-id="' + p.id + '">Edit patient / mobility</button>' +
+    '<button class="danger" type="button" data-action="delete" data-id="' + p.id + '">Delete patient</button>' +
+    '<button class="secondary" type="button" id="btnCloseDetail">Close</button></div>';
+
+  section.innerHTML = html;
+  bindDetail(p);
+}
+
+function sessionLogHtml(p) {
+  var rows = (p.sessions || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  if (!rows.length) return '<p class="muted">No sessions logged yet.</p>';
+  return "<table><thead><tr><th>Date</th><th>Discipline</th><th>Planned</th><th>Done</th><th></th></tr></thead><tbody>" +
+    rows.map(function (s) {
+      var label = (DISCIPLINES.filter(function (d) { return d.key === s.discipline; })[0] || {}).label || s.discipline;
+      return "<tr><td>" + fmtDate(s.date) + "</td><td>" + esc(label) + "</td><td>" + s.planned +
+        "</td><td>" + s.done + '</td><td><button class="small danger" type="button" data-action="delete-session" data-id="' +
+        s.id + '">Delete</button></td></tr>';
+    }).join("") + "</tbody></table>";
+}
+
+function nursingLogHtml(p) {
+  var rows = (p.nursing || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  if (!rows.length) return '<p class="muted">No nursing checklists recorded yet.</p>';
+  return "<table><thead><tr><th>Date</th><th>Care completed</th><th></th></tr></thead><tbody>" +
+    rows.map(function (e) {
+      var doneItems = NURSING_ITEMS.filter(function (i) { return e.items && e.items[i.key]; });
+      var pct = Math.round(doneItems.length / NURSING_ITEMS.length * 100);
+      return "<tr><td>" + fmtDate(e.date) + "</td><td>" + pct + "% — " +
+        esc(doneItems.map(function (i) { return i.label; }).join(", ") || "none ticked") +
+        '</td><td><button class="small danger" type="button" data-action="delete-nursing" data-id="' +
+        e.id + '">Delete</button></td></tr>';
+    }).join("") + "</tbody></table>";
+}
+
+function refresh() { savePatients(); renderCentre(); renderList(); renderDetail(); }
+/* ---------- Interactions ---------- */
+function bindDetail(p) {
+  var orderBtn = document.getElementById("btnTimelineOrder");
+  if (orderBtn) orderBtn.addEventListener("click", function () {
+    timelineNewestFirst = !timelineNewestFirst; renderDetail();
+  });
+  var closeBtn = document.getElementById("btnCloseDetail");
+  if (closeBtn) closeBtn.addEventListener("click", function () {
+    selectedId = null; renderDetail();
+  });
+
+  var woundForm = document.getElementById("woundForm");
+  if (woundForm) woundForm.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    p.wounds = p.wounds || [];
+    p.wounds.push({
+      id: uid(),
+      location: document.getElementById("wfLocation").value.trim(),
+      stage: document.getElementById("wfStage").value.trim(),
+      dateNoted: document.getElementById("wfDate").value,
+      status: document.getElementById("wfStatus").value,
+      statusDate: todayISO(), healedDate: ""
+    });
+    refresh();
+  });
+
+  var sessionForm = document.getElementById("sessionForm");
+  if (sessionForm) sessionForm.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    p.sessions = p.sessions || [];
+    p.sessions.push({
+      id: uid(),
+      discipline: document.getElementById("sfDiscipline").value,
+      date: document.getElementById("sfDate").value,
+      planned: Number(document.getElementById("sfPlanned").value) || 0,
+      done: Number(document.getElementById("sfDone").value) || 0
+    });
+    refresh();
+  });
+
+  var nursingForm = document.getElementById("nursingForm");
+  if (nursingForm) nursingForm.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var items = {};
+    NURSING_ITEMS.forEach(function (i) {
+      items[i.key] = document.getElementById("nf-" + i.key).checked;
+    });
+    p.nursing = p.nursing || [];
+    p.nursing.push({ id: uid(), date: document.getElementById("nfDate").value, items: items });
+    refresh();
+  });
+}
+
+document.addEventListener("click", function (ev) {
+  var btn = ev.target.closest ? ev.target.closest("[data-action]") : null;
+  if (!btn) return;
+  var action = btn.getAttribute("data-action");
+  var p = selectedId ? byId(selectedId) : null;
+
+  if (action === "open") {
+    selectedId = btn.getAttribute("data-id"); renderDetail();
+    document.getElementById("detailSection").scrollIntoView({ behavior: "smooth" });
+  } else if (action === "edit") {
+    openPatientForm(byId(btn.getAttribute("data-id")));
+  } else if (action === "delete") {
+    var target = byId(btn.getAttribute("data-id"));
+    if (target && confirm("Delete " + target.name + " and all their tracker records?")) {
+      patients = patients.filter(function (x) { return x.id !== target.id; });
+      if (selectedId === target.id) selectedId = null;
+      refresh();
+    }
+  } else if (action === "save-tube" && p) {
+    var i = Number(btn.getAttribute("data-index"));
+    p.tubes[i].status = document.getElementById("tubeStatus" + i).value;
+    p.tubes[i].insertedDate = document.getElementById("tubeInserted" + i).value;
+    p.tubes[i].plannedReviewDate = document.getElementById("tubePlanned" + i).value;
+    p.tubes[i].removedDate = document.getElementById("tubeRemoved" + i).value;
+    if (p.tubes[i].status === "removed" && !p.tubes[i].removedDate) {
+      p.tubes[i].removedDate = todayISO();
+    }
+    refresh();
+  } else if (action === "save-wound" && p) {
+    var wi = Number(btn.getAttribute("data-index"));
+    p.wounds[wi].status = document.getElementById("woundStatus" + wi).value;
+    p.wounds[wi].healedDate = document.getElementById("woundHealed" + wi).value;
+    p.wounds[wi].statusDate = todayISO();
+    if (p.wounds[wi].status === "healed" && !p.wounds[wi].healedDate) {
+      p.wounds[wi].healedDate = todayISO();
+    }
+    refresh();
+  } else if (action === "delete-wound" && p) {
+    p.wounds.splice(Number(btn.getAttribute("data-index")), 1); refresh();
+  } else if (action === "delete-session" && p) {
+    var sid = btn.getAttribute("data-id");
+    p.sessions = (p.sessions || []).filter(function (s) { return s.id !== sid; }); refresh();
+  } else if (action === "delete-nursing" && p) {
+    var nid = btn.getAttribute("data-id");
+    p.nursing = (p.nursing || []).filter(function (e) { return e.id !== nid; }); refresh();
+  }
+});
+
+/* ---------- Patient add / edit form ---------- */
+function openPatientForm(p) {
+  document.getElementById("patientFormPanel").className = "panel";
+  document.getElementById("patientFormTitle").textContent = p ? "Edit patient" : "Add patient";
+  document.getElementById("pfId").value = p ? p.id : "";
+  document.getElementById("pfName").value = p ? p.name : "";
+  document.getElementById("pfReg").value = p ? p.regNo : "";
+  document.getElementById("pfAdmission").value = p ? p.admissionDate : todayISO();
+  document.getElementById("pfMobility").value = p ? p.mobility : "bed";
+  document.getElementById("pfWheelchairDate").value = p ? (p.wheelchairDate || "") : "";
+  document.getElementById("pfGaitDate").value = p ? (p.gaitDate || "") : "";
+  document.getElementById("pfWalkingDate").value = p ? (p.walkingDate || "") : "";
+  document.getElementById("patientFormPanel").scrollIntoView({ behavior: "smooth" });
+}
+function closePatientForm() {
+  document.getElementById("patientFormPanel").className = "panel hidden";
+}
+document.getElementById("btnAddPatient").addEventListener("click", function () { openPatientForm(null); });
+document.getElementById("btnCancelPatient").addEventListener("click", closePatientForm);
+document.getElementById("patientForm").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var id = document.getElementById("pfId").value;
+  var data = {
+    name: document.getElementById("pfName").value.trim(),
+    regNo: document.getElementById("pfReg").value.trim(),
+    admissionDate: document.getElementById("pfAdmission").value,
+    mobility: document.getElementById("pfMobility").value,
+    wheelchairDate: document.getElementById("pfWheelchairDate").value,
+    gaitDate: document.getElementById("pfGaitDate").value,
+    walkingDate: document.getElementById("pfWalkingDate").value
+  };
+  if (data.mobility === "gait" && !data.gaitDate) data.gaitDate = todayISO();
+  if (data.mobility === "walking" && !data.walkingDate) data.walkingDate = todayISO();
+  if (id) {
+    var existing = byId(id);
+    if (existing) Object.assign(existing, data);
+    selectedId = id;
+  } else {
+    var patient = Object.assign({ id: uid(), tubes: blankTubes(), wounds: [], sessions: [], nursing: [] }, data);
+    patients.push(patient);
+    selectedId = patient.id;
+  }
+  closePatientForm();
+  refresh();
+});
+
+/* ---------- Demo patient (sample data only, clearly labelled) ---------- */
+function demoPatient() {
+  var sessions = [];
+  for (var d = 20; d >= 1; d -= 2) {
+    sessions.push({ id: uid(), discipline: "physio", date: offsetISO(-d), planned: 1, done: 1 });
+  }
+  for (var o = 18; o >= 2; o -= 3) {
+    sessions.push({ id: uid(), discipline: "ot", date: offsetISO(-o), planned: 1, done: 1 });
+  }
+  for (var s = 16; s >= 3; s -= 4) {
+    sessions.push({ id: uid(), discipline: "speech", date: offsetISO(-s), planned: 1, done: 1 });
+  }
+  var nursing = [];
+  for (var n = 6; n >= 0; n--) {
+    nursing.push({ id: uid(), date: offsetISO(-n), items: {
+      positioning: true, skin: true, suctioning: n > 3, vitals: true,
+      hygiene: true, bowelBladder: true, feeding: true
+    }});
+  }
+  return {
+    id: "demo-patient",
+    name: "Demo Patient (sample)",
+    regNo: "DEMO-001",
+    admissionDate: offsetISO(-25),
+    mobility: "gait",
+    wheelchairDate: offsetISO(-14),
+    gaitDate: offsetISO(-6),
+    walkingDate: "",
+    tubes: [
+      { key: "rt", status: "removed", insertedDate: offsetISO(-25),
+        plannedReviewDate: offsetISO(-10), removedDate: offsetISO(-9) },
+      { key: "tracheostomy", status: "removed", insertedDate: offsetISO(-24),
+        plannedReviewDate: offsetISO(-4), removedDate: offsetISO(-3) },
+      { key: "catheter", status: "present", insertedDate: offsetISO(-25),
+        plannedReviewDate: offsetISO(2), removedDate: "" },
+      { key: "peg", status: "not-present", insertedDate: "", plannedReviewDate: "", removedDate: "" }
+    ],
+    wounds: [{
+      id: uid(), location: "Sacrum", stage: "Stage 2",
+      dateNoted: offsetISO(-18), status: "healing",
+      statusDate: offsetISO(-5), healedDate: ""
+    }],
+    sessions: sessions,
+    nursing: nursing
+  };
+}
+document.getElementById("btnDemo").addEventListener("click", function () {
+  patients = patients.filter(function (p) { return p.id !== "demo-patient"; });
+  patients.unshift(demoPatient());
+  selectedId = "demo-patient";
+  refresh();
+  document.getElementById("detailSection").scrollIntoView({ behavior: "smooth" });
+});
+document.getElementById("btnClearDemo").addEventListener("click", function () {
+  patients = patients.filter(function (p) { return p.id !== "demo-patient"; });
+  if (selectedId === "demo-patient") selectedId = null;
+  refresh();
+});
+
+/* ---------- Init ---------- */
+renderCentre();
+renderList();
+renderDetail();
+</script>
+</body>
+</html>
