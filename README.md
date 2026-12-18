@@ -2,7 +2,7 @@
 
 **Patient progress tracking for a rehabilitation centre — from admission to walking again.**
 
-![Rehabilitation Tracker schematic](rehabilitation-tracker-schematic.svg)
+![Rehabilitation Tracker schematic](rehabilitation-tracker-schematic.jpg)
 
 Rehabilitation Tracker is a concept prototype that follows a rehabilitation
 patient's recovery through the milestones that matter to the clinical team and
